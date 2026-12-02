@@ -21,8 +21,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",
 main{max-width:640px;margin:0 auto;padding:28px 16px 48px}
 h1{font-size:1.5rem;font-weight:600;margin:0 0 4px;letter-spacing:-0.01em}
 .sub{margin:0 0 24px;color:var(--muted);font-size:.95rem}
-.result{background:var(--ink);color:var(--bg);border-radius:10px;padding:20px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px;align-items:end;margin-bottom:20px}
-.result .big{font-size:3rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.result{background:var(--ink);color:var(--bg);border-radius:10px;padding:20px;display:grid;grid-template-columns:1fr auto;gap:16px;align-items:end;margin-bottom:20px}
+.result .big{font-size:2.5rem;font-weight:600;line-height:1;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
 .result .lbl{font-size:.8rem;opacity:.75;margin-top:6px}
 .result .val{font-size:1.25rem;font-weight:500;font-variant-numeric:tabular-nums}
 .panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
@@ -41,8 +41,8 @@ input[aria-invalid="true"]{border-color:var(--bad)}
 .btn.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .msg{min-height:1.5em;margin:12px 0 0;font-size:.88rem;color:var(--bad)}
 @media (max-width:480px){
-  .result{grid-template-columns:1fr 1fr}
-  .result .main-stat{grid-column:1 / -1}
+  .result{grid-template-columns:1fr}
+  .result .big{font-size:2rem}
   .head,.row{grid-template-columns:1fr 70px 70px 32px;gap:6px}
 }
 </style>
@@ -54,7 +54,6 @@ input[aria-invalid="true"]{border-color:var(--bad)}
 
   <section class="result" aria-live="polite">
     <div class="main-stat"><div class="big" id="avg">—</div><div class="lbl">Promedio ponderado</div></div>
-    <div><div class="val" id="rounded">—</div><div class="lbl">Redondeado</div></div>
     <div><div class="val" id="credits">0</div><div class="lbl">Créditos contados</div></div>
   </section>
 
@@ -100,8 +99,7 @@ function calc() {
     sumCG += c * g;
   });
   const ok = sumC > 0;
-  document.getElementById('avg').textContent = ok ? (sumCG / sumC).toFixed(2) : '—';
-  document.getElementById('rounded').textContent = ok ? Math.round(sumCG / sumC) : '—';
+  document.getElementById('avg').textContent = ok ? (Math.floor(+(sumCG / sumC).toPrecision(12) * 100 + 1e-9) / 100).toFixed(2) : '—';
   document.getElementById('credits').textContent = +sumC.toFixed(2);
   document.getElementById('msg').textContent = invalid
     ? 'Hay valores fuera de rango (nota de 0 a 20, créditos mayores o iguales a 0). Esas filas no se cuentan.'
