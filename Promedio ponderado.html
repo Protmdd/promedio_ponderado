@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Promedio ponderado</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#eef1f6;--surface:#ffffff;--ink:#14213d;--muted:#5b667a;--line:#d5dbe6;
+  --accent:#2b4fd8;--accent-ink:#ffffff;--bad:#b3261e;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){color-scheme:dark;--bg:#0f1524;--surface:#18203a;--ink:#e8ecf6;--muted:#9aa5bd;--line:#2c3656;--accent:#7a97ff;--accent-ink:#0f1524;--bad:#ff8a80}
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0f1524;--surface:#18203a;--ink:#e8ecf6;--muted:#9aa5bd;--line:#2c3656;--accent:#7a97ff;--accent-ink:#0f1524;--bad:#ff8a80}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5}
+main{max-width:640px;margin:0 auto;padding:28px 16px 48px}
+h1{font-size:1.5rem;font-weight:600;margin:0 0 4px;letter-spacing:-0.01em}
+.sub{margin:0 0 24px;color:var(--muted);font-size:.95rem}
+.result{background:var(--ink);color:var(--bg);border-radius:10px;padding:20px;display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:16px;align-items:end;margin-bottom:20px}
+.result .big{font-size:3rem;font-weight:600;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.result .lbl{font-size:.8rem;opacity:.75;margin-top:6px}
+.result .val{font-size:1.25rem;font-weight:500;font-variant-numeric:tabular-nums}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.head,.row{display:grid;grid-template-columns:1fr 84px 84px 36px;gap:8px;align-items:center}
+.head{font-size:.8rem;color:var(--muted);padding:0 0 8px}
+.row{margin-bottom:8px}
+input{width:100%;min-width:0;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:6px;padding:9px 10px;font-variant-numeric:tabular-nums}
+input[type=number]{text-align:right;-moz-appearance:textfield}
+input[type=number]::-webkit-outer-spin-button,input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+input:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+input[aria-invalid="true"]{border-color:var(--bad)}
+.x{font:inherit;font-size:1.25rem;line-height:1;height:38px;border:0;background:transparent;color:var(--muted);border-radius:6px;cursor:pointer}
+.x:hover{color:var(--bad)}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.btn{font:inherit;font-weight:500;padding:9px 14px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.btn.main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.msg{min-height:1.5em;margin:12px 0 0;font-size:.88rem;color:var(--bad)}
+@media (max-width:480px){
+  .result{grid-template-columns:1fr 1fr}
+  .result .main-stat{grid-column:1 / -1}
+  .head,.row{grid-template-columns:1fr 70px 70px 32px;gap:6px}
+}
+</style>
+</head>
+<body>
+<main>
+  <h1>Promedio ponderado</h1>
+  <p class="sub">Notas de 0 a 20, ponderadas por los créditos de cada curso.</p>
+
+  <section class="result" aria-live="polite">
+    <div class="main-stat"><div class="big" id="avg">—</div><div class="lbl">Promedio ponderado</div></div>
+    <div><div class="val" id="rounded">—</div><div class="lbl">Redondeado</div></div>
+    <div><div class="val" id="credits">0</div><div class="lbl">Créditos contados</div></div>
+  </section>
+
+  <section class="panel">
+    <div class="head"><span>Curso</span><span style="text-align:right">Créditos</span><span style="text-align:right">Nota</span><span></span></div>
+    <div id="rows"></div>
+    <div class="actions">
+      <button class="btn main" type="button" id="add">Agregar curso</button>
+      <button class="btn" type="button" id="clear">Limpiar todo</button>
+    </div>
+    <p class="msg" id="msg"></p>
+  </section>
+</main>
+
+<script>
+const rows = document.getElementById('rows');
+
+function addRow() {
+  const r = document.createElement('div');
+  r.className = 'row';
+  r.innerHTML =
+    '<input class="n" type="text" placeholder="Curso" aria-label="Nombre del curso">' +
+    '<input class="c" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="Créditos">' +
+    '<input class="g" type="number" min="0" max="20" step="any" inputmode="decimal" placeholder="0–20" aria-label="Nota">' +
+    '<button class="x" type="button" aria-label="Quitar curso">×</button>';
+  r.querySelector('.x').addEventListener('click', () => { r.remove(); calc(); });
+  r.addEventListener('input', calc);
+  rows.appendChild(r);
+}
+
+function calc() {
+  let sumC = 0, sumCG = 0, invalid = 0;
+  rows.querySelectorAll('.row').forEach(r => {
+    const ci = r.querySelector('.c'), gi = r.querySelector('.g');
+    const c = parseFloat(ci.value), g = parseFloat(gi.value);
+    const badC = ci.value !== '' && !(c >= 0);
+    const badG = gi.value !== '' && !(g >= 0 && g <= 20);
+    ci.setAttribute('aria-invalid', badC);
+    gi.setAttribute('aria-invalid', badG);
+    if (badC || badG) { invalid++; return; }
+    if (ci.value === '' || gi.value === '') return;
+    sumC += c;
+    sumCG += c * g;
+  });
+  const ok = sumC > 0;
+  document.getElementById('avg').textContent = ok ? (sumCG / sumC).toFixed(2) : '—';
+  document.getElementById('rounded').textContent = ok ? Math.round(sumCG / sumC) : '—';
+  document.getElementById('credits').textContent = +sumC.toFixed(2);
+  document.getElementById('msg').textContent = invalid
+    ? 'Hay valores fuera de rango (nota de 0 a 20, créditos mayores o iguales a 0). Esas filas no se cuentan.'
+    : '';
+}
+
+document.getElementById('add').addEventListener('click', () => { addRow(); rows.lastChild.querySelector('.n').focus(); });
+document.getElementById('clear').addEventListener('click', () => {
+  rows.innerHTML = '';
+  for (let i = 0; i < 5; i++) addRow();
+  calc();
+});
+
+for (let i = 0; i < 5; i++) addRow();
+calc();
+</script>
+</body>
+</html>
